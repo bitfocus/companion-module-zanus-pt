@@ -32,7 +32,7 @@ module.exports = {
 				self.log('error', 'Connection to server has timed out.')
 			} else {
 				self.log('error', `An error has occurred: ${errorText}`)
-				self.updateStatus(InstanceStatus.Error, errorText)
+				self.updateStatus(InstanceStatus.UnknownError, errorText)
 			}
 		}
 	},
@@ -108,6 +108,7 @@ module.exports = {
 					label: 'Module IP',
 					id: 'host',
 					default: self.config.host,
+					useVariables: true,
 				},
 				{
 					type: 'dropdown',
@@ -125,7 +126,7 @@ module.exports = {
 				self.config.model = model
 				self.log('info', 'Restarting module with new host: ' + host + ' and model: ' + model)
 				self.saveConfig(self.config)
-				self.configUpdated(self.config)
+				await self.configUpdated(self.config)
 			},
 		}
 
@@ -272,6 +273,7 @@ module.exports = {
 						label: 'Custom Command',
 						id: 'command',
 						default: '',
+						useVariables: true,
 						tooltip: 'Send a custom command. If it is not a supported command, the device may reject it.',
 					},
 				],
@@ -443,9 +445,7 @@ module.exports = {
 				name: 'Pan/Tilt - Speed Down',
 				options: [],
 				callback: async (action) => {
-					if (self.ptSpeedIndex == ptSpeedChoices.length) {
-						self.ptSpeedIndex = ptSpeedChoices.length
-					} else if (self.ptSpeedIndex < ptSpeedChoices.length) {
+					if (self.ptSpeedIndex < ptSpeedChoices.length - 1) {
 						self.ptSpeedIndex++
 					}
 					self.ptSpeed = ptSpeedChoices[self.ptSpeedIndex].id
@@ -526,6 +526,7 @@ module.exports = {
 						label: `Zoom Value (${self.data.zoomMin} to ${self.data.zoomMax})`,
 						id: 'value',
 						default: '',
+						useVariables: true,
 						tooltip: 'Set a custom zoom level. If it is not within range, the device may reject it.',
 					},
 				],
@@ -1009,9 +1010,7 @@ module.exports = {
 				name: 'Exposure - Shutter Up',
 				options: [],
 				callback: async (action) => {
-					if (self.shutterIndex == s.shutter.dropdown.length) {
-						self.shutterIndex = s.shutter.dropdown.length
-					} else if (self.shutterIndex < s.shutter.dropdown.length) {
+					if (self.shutterIndex < s.shutter.dropdown.length - 1) {
 						self.shutterIndex++
 					}
 					self.shutterValue = s.shutter.dropdown[self.shutterIndex].id
@@ -1102,19 +1101,8 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					if (self.irisIndex == s.iris.dropdown.length) {
-						self.irisIndex = s.iris.dropdown.length
-					} else if (self.irisIndex < s.iris.dropdown.length) {
-						if (action.options.steps > 1) {
-							self.irisIndex = self.irisIndex + action.options.steps
-							//make sure we didn't exceed the bounds of the array
-							if (self.irisIndex > s.iris.dropdown.length) {
-								self.irisIndex = s.iris.dropdown.length
-							}
-						} else {
-							self.irisIndex++
-						}
-					}
+					const steps = Math.max(parseInt(action.options.steps) || 1, 1)
+					self.irisIndex = Math.min(self.irisIndex + steps, s.iris.dropdown.length - 1)
 					self.irisValue = s.iris.dropdown[self.irisIndex].id
 					self.data.irisValue = self.irisValue
 
@@ -1252,9 +1240,7 @@ module.exports = {
 				name: 'Exposure - Gain Up',
 				options: [],
 				callback: async (action) => {
-					if (self.gainIndex == s.gain.dropdown.length) {
-						self.gainIndex = s.gain.dropdown.length
-					} else if (self.gainIndex < s.gain.dropdown.length) {
+					if (self.gainIndex < s.gain.dropdown.length - 1) {
 						self.gainIndex++
 					}
 					self.gainValue = s.gain.dropdown[self.gainIndex].id
@@ -1375,9 +1361,7 @@ module.exports = {
 				name: 'Exposure - ND Filter Up',
 				options: [],
 				callback: async (action) => {
-					if (self.ndfilterIndex == s.ndfilter.dropdown.length) {
-						self.ndfilterIndex = s.ndfilter.dropdown.length
-					} else if (self.ndfilterIndex < s.ndfilter.dropdown.length) {
+					if (self.ndfilterIndex < s.ndfilter.dropdown.length - 1) {
 						self.ndfilterIndex++
 					}
 					self.ndfilterValue = s.ndfilter.dropdown[self.ndfilterIndex].id
@@ -1436,9 +1420,7 @@ module.exports = {
 				name: 'Exposure - Pedestal Up',
 				options: [],
 				callback: async (action) => {
-					if (self.pedestalIndex == s.pedestal.dropdown.length) {
-						self.pedestalIndex = s.pedestal.dropdown.length
-					} else if (self.pedestalIndex < s.pedestal.dropdown.length) {
+					if (self.pedestalIndex < s.pedestal.dropdown.length - 1) {
 						self.pedestalIndex++
 					}
 					self.pedestalValue = s.pedestal.dropdown[self.pedestalIndex].id
@@ -1572,9 +1554,7 @@ module.exports = {
 				name: 'White Balance - Kelvin Value Up',
 				options: [],
 				callback: async (action) => {
-					if (self.kelvinIndex >= s.kelvin.dropdown.length) {
-						self.kelvinIndex = s.kelvin.dropdown.length
-					} else if (self.kelvinIndex < s.kelvin.dropdown.length) {
+					if (self.kelvinIndex < s.kelvin.dropdown.length - 1) {
 						self.kelvinIndex++
 					}
 					self.kelvinValue = s.kelvin.dropdown[self.kelvinIndex].id
@@ -1632,9 +1612,7 @@ module.exports = {
 				name: 'White Balance - Red Gain Up',
 				options: [],
 				callback: async (action) => {
-					if (self.rGainIndex >= s.rGain.dropdown.length) {
-						self.rGainIndex = s.rGain.dropdown.length
-					} else if (self.rGainIndex < s.rGain.dropdown.length) {
+					if (self.rGainIndex < s.rGain.dropdown.length - 1) {
 						self.rGainIndex++
 					}
 					self.rGainValue = s.rGain.dropdown[self.rGainIndex].id
@@ -1692,9 +1670,7 @@ module.exports = {
 				name: 'White Balance - Blue Gain Up',
 				options: [],
 				callback: async (action) => {
-					if (self.bGainIndex >= s.bGain.dropdown.length) {
-						self.bGainIndex = s.bGain.dropdown.length
-					} else if (self.bGainIndex < s.bGain.dropdown.length) {
+					if (self.bGainIndex < s.bGain.dropdown.length - 1) {
 						self.bGainIndex++
 					}
 					self.bGainValue = s.bGain.dropdown[self.bGainIndex].id
@@ -1910,44 +1886,6 @@ module.exports = {
 			}
 
 			actions.recallPset = {
-				name: 'Preset - Recall',
-				options: [
-					{
-						type: 'dropdown',
-						label: 'Preset Number',
-						id: 'val',
-						default: c.CHOICES_PRESETS()[0].id,
-						choices: c.CHOICES_PRESETS(),
-					},
-				],
-				callback: async (action) => {
-					//need to determine drive mode first (normal, time, speed) and then recall with appropriate command
-					if (!self.presetRecallMode) {
-						self.presetRecallMode = 'normal'
-						self.data.presetRecallMode = 'normal'
-					}
-
-					cmd = 'p=' + action.options.val
-
-					switch (self.presetRecallMode) {
-						case 'time':
-							cmd += '&p.ptztime=' + self.data.presetTimeValue
-							break
-						case 'speed':
-							cmd += '&p.ptzspeed=' + self.data.presetSpeedValue
-							break
-					}
-
-					self.data.presetLastUsed = parseInt(action.options.val)
-
-					self.stopCustomTrace()
-					self.sendCmd(self.controlCommand, cmd)
-					self.checkVariables()
-					self.checkFeedbacks()
-				},
-			}
-
-			actions.recallPset = {
 				name: 'Preset - Recall (by number)',
 				options: [
 					{
@@ -2022,73 +1960,58 @@ module.exports = {
 					},
 					{
 						type: 'textinput',
-						label: 'Loops',
+						label: 'Loops (1-100)',
 						id: 'loops',
 						default: 1,
+						useVariables: true,
 					},
 				],
 				callback: async (action) => {
-					let preset1 = parseInt(await self.parseVariablesInString(action.options.preset1))
-					let preset2 = parseInt(await self.parseVariablesInString(action.options.preset2))
-					//make sure its a number and is between 1 and 100
-					if (isNaN(preset1)) {
-						preset1 = 1
-					} else if (preset1 < 1) {
-						preset1 = 1
-					} else if (preset1 > 100) {
-						preset1 = 100
+					const clampPreset = (value, fallback) => {
+						const n = parseInt(value)
+						return isNaN(n) ? fallback : Math.min(Math.max(n, 1), 100)
 					}
+					const preset1 = clampPreset(await self.parseVariablesInString(action.options.preset1), 1)
+					const preset2 = clampPreset(await self.parseVariablesInString(action.options.preset2), 2)
 
-					cmd = 'p=' + preset1
+					let seconds = parseFloat(await self.parseVariablesInString(action.options.time))
+					seconds = Math.min(Math.max(isNaN(seconds) ? 10 : seconds, 2), 60)
+					const time = Math.round(seconds * 1000)
 
-					cmd += '&p.ptzspeed=100'
+					let loops = parseInt(await self.parseVariablesInString(action.options.loops))
+					loops = Math.min(Math.max(isNaN(loops) ? 1 : loops, 1), 100)
 
+					//stops any running custom trace and any earlier motion loop
 					self.stopCustomTrace()
-					console.log(`Set camera to preset ${preset1} now! ${cmd}`)
+
+					cmd = 'p=' + preset1 + '&p.ptzspeed=100'
 					self.sendCmd(self.controlCommand, cmd)
+					self.data.presetLastUsed = preset1
 					self.checkVariables()
 					self.checkFeedbacks()
-					if (action.options.loops < 1) action.options.loops = 1
-					if (action.options.loops > 100) action.options.loops = 100
 
-					const time = action.options.time * 1000
-
-					setTimeout(async () => {
-						loopPTZ(preset1, preset2, time, action.options.loops)
-					}, 1000)
-
-					function loopPTZ(preset1, preset2, time, count) {
-						console.log(`Looping PTZ from ${preset1} to ${preset2} for ${time}ms. ${count} loops left.`)
-						if (count <= 0) {
-							console.log('DONE!')
-							return
-						}
-
-						let cmd = 'p=' + preset2
-						cmd += '&p.ptztime=' + time
-						console.log(`Set camera to preset ${preset2} now! ${cmd}`)
-
-						self.stopCustomTrace()
-
-						self.sendCmd(self.controlCommand, cmd)
+					const recall = (preset) => {
+						self.sendCmd(self.controlCommand, 'p=' + preset + '&p.ptztime=' + time)
+						self.data.presetLastUsed = preset
 						self.checkVariables()
 						self.checkFeedbacks()
+					}
 
-						setTimeout(() => {
-							let cmd = 'p=' + preset1
-							cmd += '&p.ptztime=' + time
-							console.log(`Set camera to preset ${preset1} now! ${cmd}`)
-
-							self.stopCustomTrace()
-
-							self.sendCmd(self.controlCommand, cmd)
-							self.checkVariables()
-							self.checkFeedbacks()
-
-							// Call the function again to loop
-							setTimeout(() => loopPTZ(preset1, preset2, time, count - 1), time)
+					//every pending step is kept in self.motionLoopTimer so stopMotionLoop()
+					//(called from stopCustomTrace, destroy and configUpdated) can cancel it
+					const loopPTZ = (count) => {
+						if (count <= 0) {
+							self.motionLoopTimer = undefined
+							return
+						}
+						recall(preset2)
+						self.motionLoopTimer = setTimeout(() => {
+							recall(preset1)
+							self.motionLoopTimer = setTimeout(() => loopPTZ(count - 1), time)
 						}, time)
 					}
+
+					self.motionLoopTimer = setTimeout(() => loopPTZ(loops), 1000)
 				},
 			}
 
@@ -2140,6 +2063,11 @@ module.exports = {
 				],
 				callback: async (action) => {
 					let val = parseInt(await self.parseVariablesInString(action.options.val))
+
+					if (isNaN(val) || val < 1 || val > 100) {
+						self.log('info', `Preset number must be between 1 and 100. Value entered: ${action.options.val}`)
+						return
+					}
 
 					cmd = `p=${val}&all=disabled`
 
@@ -2585,20 +2513,31 @@ module.exports = {
 					}
 
 					let loop = opt.loop
-					let loopMode = opt.loopmode
+					//Loop Mode is only shown (and only meaningful) when looping
+					let loopMode = loop ? opt.loopmode : 'normal'
 
-					let repeatCount = parseInt(await self.parseVariablesInString(opt.repeat_count))
-
+					let repeatCount = 1
 					if (!loop) {
-						self.customTraceLoopCount = repeatCount
-					} else {
-						self.customTraceLoopCount = -1
+						repeatCount = parseInt(await self.parseVariablesInString(opt.repeat_count))
+						if (isNaN(repeatCount) || repeatCount < 1) {
+							self.log('info', `Repeat Count must be a number of 1 or more. Value entered: ${opt.repeat_count}`)
+							return
+						}
 					}
 
 					self.presetRecallMode = 'time'
 					self.data.presetRecallMode = 'time'
 
 					self.stopCustomTrace()
+
+					//Repeat Count is the number of full passes through the presets, so the
+					//trace stops after that many preset moves (set after stopCustomTrace(),
+					//which resets the counter)
+					self.customTraceMovesLeft = repeatCount * self.customTracePresetArray.length
+					if (opt.move_to_start_max) {
+						//the move to the start preset already covers the first one
+						self.customTraceMovesLeft--
+					}
 
 					self.log('debug', 'Custom Trace Loop Started')
 					self.customTraceLoop = true
@@ -2614,7 +2553,7 @@ module.exports = {
 						}
 					}
 
-					delay = 0 //amount of time after action is pressed before starting trace
+					let delay = 0 //amount of time after action is pressed before starting trace
 
 					self.log('info', `Starting Custom Trace with ${self.customTracePresetArray.length} presets.`)
 
@@ -2640,7 +2579,6 @@ module.exports = {
 						delay,
 						loop,
 						loopMode,
-						repeatCount,
 						position,
 						direction,
 					) //position is the index of the preset array

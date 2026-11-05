@@ -12,6 +12,7 @@ module.exports = {
 		// Cleanup old interval
 		if (self.pollTimer) {
 			clearInterval(self.pollTimer)
+			self.pollTimer = undefined
 		}
 
 		clearInterval(self.pollTimerOnlineStatus) //this one just runs every 5 minutes to see if the camera has come back online after being unplugged without having to restart the module instance
@@ -34,7 +35,13 @@ module.exports = {
 		//self.log('error', 'Stopping Polling due to Server error.');
 
 		clearInterval(self.pollTimer)
-		delete self.pollTimer
+		self.pollTimer = undefined
+	},
+
+	stopAllPolling() {
+		this.stopPolling()
+		clearInterval(this.pollTimerOnlineStatus)
+		this.pollTimerOnlineStatus = undefined
 	},
 
 	async getCameraInformation() {
@@ -98,13 +105,18 @@ module.exports = {
 					self.errorCount = 0
 					self.updateStatus(InstanceStatus.Ok)
 
+					// Regular polling stops after a failure; resume it once the head answers again
+					if (!self.destroyed && self.pollTimer === undefined && self.config.interval > 0) {
+						self.initPolling()
+					}
+
 					self.checkVariables()
 					self.checkFeedbacks()
 				} catch (error) {
 					if (self.config.verbose) {
 						self.log('error', `Error Getting Data: ${error}`)
 					}
-					self.updateStatus(InstanceStatus.Error)
+					self.updateStatus(InstanceStatus.UnknownError, String(error))
 				}
 			} else {
 				if (!self.errorCount) {
@@ -125,7 +137,7 @@ module.exports = {
 			if (self.config.verbose) {
 				self.log('error', `Error Getting Data: ${error}`)
 			}
-			self.updateStatus(InstanceStatus.Error)
+			self.updateStatus(InstanceStatus.UnknownError, String(error))
 			// Cleanup polling
 			if (self.config.continuePolling !== true) {
 				self.stopPolling()
@@ -323,18 +335,21 @@ module.exports = {
 					break
 				case 'c.1.ae.gainlimit.max':
 					self.data.aeGainLimitMax = parseInt(str[1])
-					self.initActions()
-					self.initPresets()
 					break
+				//The range limits shape the action options, so only rebuild when they change
 				case 'c.1.ae.gainlimit.max.min':
-					self.data.aeGainLimitMaxMin = parseInt(str[1])
-					self.initActions()
-					self.initPresets()
+					if (self.data.aeGainLimitMaxMin !== parseInt(str[1])) {
+						self.data.aeGainLimitMaxMin = parseInt(str[1])
+						self.initActions()
+						self.initPresets()
+					}
 					break
-				case 'c.1.ae.gainlimit.max':
-					self.data.aeGainLimitMaxMax = parseInt(str[1])
-					self.initActions()
-					self.initPresets()
+				case 'c.1.ae.gainlimit.max.max':
+					if (self.data.aeGainLimitMaxMax !== parseInt(str[1])) {
+						self.data.aeGainLimitMaxMax = parseInt(str[1])
+						self.initActions()
+						self.initPresets()
+					}
 					break
 				case 'c.1.ae.brightness':
 					self.data.aeBrightness = str[1]
@@ -382,14 +397,18 @@ module.exports = {
 					self.data.aeResp = parseInt(str[1])
 					break
 				case 'c.1.ae.resp.min':
-					self.data.aeRespMin = parseInt(str[1])
-					self.initActions()
-					self.initPresets()
+					if (self.data.aeRespMin !== parseInt(str[1])) {
+						self.data.aeRespMin = parseInt(str[1])
+						self.initActions()
+						self.initPresets()
+					}
 					break
 				case 'c.1.ae.resp.max':
-					self.data.aeRespMax = parseInt(str[1])
-					self.initActions()
-					self.initPresets()
+					if (self.data.aeRespMax !== parseInt(str[1])) {
+						self.data.aeRespMax = parseInt(str[1])
+						self.initActions()
+						self.initPresets()
+					}
 					break
 				case 'c.1.me.shutter.mode':
 					self.data.shutterMode = str[1]

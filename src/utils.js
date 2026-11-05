@@ -1,80 +1,71 @@
 module.exports = {
-	runCustomTrace: function (loop, loopMode, repeatCount, position, direction) {
+	runCustomTrace: function (loop, loopMode, position, direction) {
 		let self = this
 
+		const length = self.customTracePresetArray.length
+
 		//check that the position is still within the bounds of the array
-		if (position > self.customTracePresetArray.length - 1 || position < 0) {
+		if (position > length - 1 || position < 0) {
 			//we've reached the bounds of the array, so check the loop mode to know what to do next
-			if (loopMode == 'normal') {
+			if (loopMode == 'pendulum') {
+				//which bound did we hit, bounce back from it
+				if (position > length - 1) {
+					direction = 'backward'
+					position = Math.max(length - 2, 0)
+				} else {
+					direction = 'forward'
+					position = Math.min(1, length - 1)
+				}
+			} else {
 				direction = 'forward'
 				position = 0
-			} else if (loopMode == 'pendulum') {
-				//which bound did we hit, swap direction depending on that
-				if (position >= self.customTracePresetArray.length - 1) {
-					direction = 'backward'
-					position = self.customTracePresetArray.length - 2
-					if (position == 0) {
-						direction = 'forward'
-						position = 1
-					}
-				} else if (position < 0) {
-					direction = 'forward'
-					position = 1
-				}
 			}
 		}
 
 		let presetObj = self.customTracePresetArray[position]
 
-		if (presetObj) {
-			let cmd = 'p=' + presetObj.preset //preset
-			cmd += '&p.ptztime=' + presetObj.time
-			self.sendCmd(self.controlCommand, cmd)
+		if (!presetObj) {
+			return
+		}
 
-			self.data.presetLastUsed = presetObj.preset
+		let cmd = 'p=' + presetObj.preset //preset
+		cmd += '&p.ptztime=' + presetObj.time
+		self.sendCmd(self.controlCommand, cmd)
 
-			self.checkVariables()
-			self.checkFeedbacks()
+		self.data.presetLastUsed = presetObj.preset
 
-			//now determine if we need to loop or not, and if so, wait for the preset to finish and then loop
-			if (self.customTraceLoop == true) //hasn't been stopped by the stop action
-			{
+		//now determine if we need to loop or not, and if so, wait for the preset to finish and then loop
+		if (self.customTraceLoop == true) {
+			//hasn't been stopped by the stop action
+			if (!loop) {
+				self.customTraceMovesLeft--
+			}
+
+			if (loop || self.customTraceMovesLeft > 0) {
 				//get the next position
 				if (direction == 'forward') {
 					position++
-				} else if (direction == 'backward') {
+				} else {
 					position--
 				}
 
-				if (loop) {
-					self.customTraceLoopInterval = setTimeout(
-						self.runCustomTrace.bind(self),
-						presetObj.time + 100,
-						loop,
-						loopMode,
-						repeatCount,
-						position,
-						direction,
-					)
-				} else {
-					//make sure we haven't elapsed past our loop count
-					if (self.customTraceLoopCount < repeatCount) {
-						self.customTraceLoopCount++
-						self.customTraceLoopInterval = setTimeout(
-							self.runCustomTrace.bind(self),
-							presetObj.time + 100,
-							loop,
-							loopMode,
-							repeatCount,
-							position,
-							direction,
-						)
-					}
-				}
+				self.customTraceLoopInterval = setTimeout(
+					self.runCustomTrace.bind(self),
+					presetObj.time + 100,
+					loop,
+					loopMode,
+					position,
+					direction,
+				)
+			} else {
+				//all repeats done
+				self.customTraceLoop = false
+				self.log('info', 'Custom Trace finished.')
 			}
-		} else {
-			//undefined for some reason
 		}
+
+		self.checkVariables()
+		self.checkFeedbacks()
 	},
 
 	stopCustomTrace: function () {
@@ -87,7 +78,21 @@ module.exports = {
 
 		//clear the interval anyway
 		self.customTraceLoop = false
-		self.customTraceLoopCount = 0
+		self.customTraceMovesLeft = 0
 		clearTimeout(self.customTraceLoopInterval)
+		self.customTraceLoopInterval = undefined
+
+		//any manual move or stop also ends a running "Motion Between Two Presets" loop
+		self.stopMotionLoop()
+	},
+
+	stopMotionLoop: function () {
+		let self = this
+
+		if (self.motionLoopTimer) {
+			self.log('info', 'Stopping Preset Motion loop.')
+			clearTimeout(self.motionLoopTimer)
+			self.motionLoopTimer = undefined
+		}
 	},
 }

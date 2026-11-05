@@ -22,12 +22,13 @@ module.exports = {
 				regex: Regex.IP,
 			},
 			{
-				type: 'textinput',
+				type: 'number',
 				id: 'httpPort',
 				label: 'HTTP Port (Default: 80)',
 				width: 3,
 				default: 80,
-				regex: Regex.PORT,
+				min: 1,
+				max: 65535,
 			},
 			{
 				type: 'dropdown',
@@ -44,14 +45,16 @@ module.exports = {
 				width: 12,
 				label: 'Update Interval',
 				value:
-					'Please enter the amount of time in milliseconds to request new information from the camera. Set to 0 to disable.',
+					'Please enter the amount of time in milliseconds to request new information from the camera (minimum 250). Set to 0 to disable.',
 			},
 			{
-				type: 'textinput',
+				type: 'number',
 				id: 'interval',
-				label: 'Update Interval',
+				label: 'Update Interval (ms)',
 				width: 3,
 				default: 5000,
+				min: 0,
+				max: 600000,
 			},
 			{
 				type: 'checkbox',

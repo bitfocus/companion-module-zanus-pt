@@ -1,6 +1,6 @@
 //Zanus Production Robotics pan-tilt heads (XC protocol)
 
-const { InstanceBase, runEntrypoint } = require('@companion-module/base')
+const { InstanceBase, InstanceStatus, runEntrypoint } = require('@companion-module/base')
 const UpgradeScripts = require('./upgrades')
 
 const config = require('./config')
@@ -38,27 +38,21 @@ class zanusInstance extends InstanceBase {
 	}
 
 	async destroy() {
-		if (this.pollTimer) {
-			clearInterval(this.pollTimer)
-			this.pollTimer = null
-		}
-
-		if (this.pollTimerOnlineStatus) {
-			clearInterval(this.pollTimerOnlineStatus)
-		}
+		this.destroyed = true
+		this.stopAllPolling()
+		this.stopCustomTrace()
 	}
 
 	async init(config) {
-		this.configUpdated(config)
+		await this.configUpdated(config)
 	}
 
 	async configUpdated(config) {
-		this.updateStatus('connecting')
+		// Stop anything still driving the old device before applying the new settings
+		this.stopCustomTrace()
+		this.stopAllPolling()
+		this.errorCount = 0
 
-		// polling is running and polling has been de-selected by config change
-		if (this.pollTimer !== undefined) {
-			this.stopPolling()
-		}
 		this.config = config
 
 		this.data = {
@@ -189,7 +183,7 @@ class zanusInstance extends InstanceBase {
 		this.ndfilterValue = '0'
 		this.ndfilterIndex = 0
 		this.pedestalValue = 0
-		this.pedestalIndex = 51
+		this.pedestalIndex = 50
 		this.whitebalanceModeIndex = 0
 		this.kelvinIndex = 0
 		this.kelvinValue = 2820
@@ -205,18 +199,22 @@ class zanusInstance extends InstanceBase {
 		this.presetDriveSpeedIndex = c.CHOICES_PSSPEED().length - 1
 
 		this.config.host = this.config.host || ''
-		this.config.httpPort = this.config.httpPort || 80
+		this.config.httpPort = parseInt(this.config.httpPort) || 80
 		this.config.model = this.config.model || 'Auto'
 		this.config.debug = this.config.debug || false
-		this.config.interval = this.config.interval || 5000
+		//0 disables polling; anything else is held to at least 250 ms so the head isn't flooded
+		const interval = parseInt(this.config.interval)
+		this.config.interval = isNaN(interval) ? 5000 : interval <= 0 ? 0 : Math.max(interval, 250)
 
 		this.initActions()
 		this.initFeedbacks()
 		this.initVariables()
 		this.initPresets()
 
-		if (this.config.host !== '') {
-			this.updateStatus('Connecting')
+		if (this.config.host === '') {
+			this.updateStatus(InstanceStatus.BadConfig, 'Device IP not set')
+		} else {
+			this.updateStatus(InstanceStatus.Connecting)
 			this.getCameraSystemInformation()
 			this.getCameraInformation()
 			this.initPolling()

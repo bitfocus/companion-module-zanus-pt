@@ -2701,6 +2701,7 @@ module.exports = {
 										save_whitebalance: true,
 										save_is: true,
 										save_cp: true,
+										save_lenscorrect: true,
 									},
 								},
 							],

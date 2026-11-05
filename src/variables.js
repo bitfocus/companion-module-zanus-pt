@@ -228,7 +228,7 @@ module.exports = {
 		try {
 			const SERIES = resolveSeries(self)
 
-			variableValues = {}
+			const variableValues = {}
 
 			variableValues.series = self.data.series
 			variableValues.model = self.data.model

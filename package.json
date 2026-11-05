@@ -1,11 +1,10 @@
 {
 	"name": "zanus-pt",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"main": "src/index.js",
 	"scripts": {
-		"test": "echo \"Error: no test specified\" && exit 1",
-		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format": "prettier -w .",
+		"package": "companion-module-build"
 	},
 	"license": "MIT",
 	"repository": {
@@ -19,5 +18,11 @@
 	"devDependencies": {
 		"@companion-module/tools": "^2.6.1",
 		"prettier": "^3.9.6"
-	}
+	},
+	"engines": {
+		"node": "^22.20",
+		"yarn": "^4"
+	},
+	"prettier": "@companion-module/tools/.prettierrc.json",
+	"packageManager": "yarn@4.12.0"
 }

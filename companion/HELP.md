@@ -106,10 +106,9 @@ Preset recall has three modes, set by **Preset - Set Recall Mode**:
   Because speed is really a duration, the **Set Drive Speed** dropdown is
   laid out by drive time rather than by speed, in even 2 second steps from
   1 to 99 seconds, and each is labelled with both. Drive Speed Up and Down
-  therefore move by a consistent 2 seconds a press. Change
-  `PSSPEED_STEP_SECONDS` in `src/choices.js` for a coarser or finer ladder.
-  The **(with variable)** form still accepts any speed from 1 to 100,
-  whether or not it lands on a rung.
+  therefore move by a consistent 2 seconds a press. The **(with variable)**
+  form still accepts any speed from 1 to 100, whether or not it lands on a
+  rung.
 
 **Traces**
 
@@ -142,8 +141,8 @@ Preset recall has three modes, set by **Preset - Set Recall Mode**:
 
 **Presets**
 
-- Preset 1-100 Name. The heads do not report stored preset names, so these
-  fall back to the slot number.
+- Preset 1-100 Name. Shows the name the head reports for that slot, or the
+  slot number if it reports none.
 - Preset Last Used, Preset Last Used Number
 - Preset Recall Mode, Preset Time Value, Preset Speed Value
 

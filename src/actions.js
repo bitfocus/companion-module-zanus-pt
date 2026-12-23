@@ -5,6 +5,12 @@ const c = require('./choices.js')
 
 const API = require('./api.js')
 
+// Keeps a ladder index inside its dropdown, which can shrink when the head reports a new list
+const clampIndex = (index, dropdown) => Math.max(0, Math.min(index, dropdown.length - 1))
+
+// findIndex() gives -1 for a value that isn't in the list; keep the current index in that case
+const foundIndex = (index, current) => (index > -1 ? index : current)
+
 module.exports = {
 	async sendCmd(command, str) {
 		let self = this
@@ -41,7 +47,6 @@ module.exports = {
 		let self = this
 
 		let actions = {}
-		let cmd = ''
 
 		const SERIES = resolveSeries(self)
 
@@ -135,7 +140,7 @@ module.exports = {
 				name: 'System - Tally Off (Program)',
 				options: [],
 				callback: async (action) => {
-					cmd = 'f.tally=off&f.tally.mode=program'
+					let cmd = 'f.tally=off&f.tally.mode=program'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.tallyProgram = 'off'
 					if (self.data.tallyPreview === 'on') {
@@ -150,7 +155,7 @@ module.exports = {
 				name: 'System - Tally On (Program)',
 				options: [],
 				callback: async (action) => {
-					cmd = 'f.tally=on&f.tally.mode=program'
+					let cmd = 'f.tally=on&f.tally.mode=program'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.tallyProgram = 'on'
 					self.getCameraInformation_Delayed()
@@ -163,7 +168,7 @@ module.exports = {
 				name: 'System - Tally Off (Preview)',
 				options: [],
 				callback: async (action) => {
-					cmd = 'f.tally=off&f.tally.mode=preview'
+					let cmd = 'f.tally=off&f.tally.mode=preview'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.tallyPreview = 'off'
 					if (self.data.tallyProgram === 'on') {
@@ -178,7 +183,7 @@ module.exports = {
 				name: 'System - Tally On (Preview)',
 				options: [],
 				callback: async (action) => {
-					cmd = 'f.tally=on&f.tally.mode=preview'
+					let cmd = 'f.tally=on&f.tally.mode=preview'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.tallyPreview = 'on'
 					self.getCameraInformation_Delayed()
@@ -189,6 +194,7 @@ module.exports = {
 				name: 'System - Tally Toggle',
 				options: [],
 				callback: async (action) => {
+					let cmd
 					if (self.data.tallyProgram === 'on') {
 						cmd = 'f.tally=on&f.tally.mode=preview'
 						self.data.tallyPreview = 'on'
@@ -220,6 +226,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					if (action.options.bol == 0) {
 						cmd = 'c.1.zoom.mode=off'
 						self.data.digitalZoom = 'off'
@@ -227,6 +234,9 @@ module.exports = {
 					if (action.options.bol == 1) {
 						cmd = 'c.1.zoom.mode=dzoom'
 						self.data.digitalZoom = 'dzoom'
+					}
+					if (cmd === undefined) {
+						return
 					}
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
@@ -250,6 +260,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					if (action.options.bol == 0) {
 						cmd = 'c.1.is=off'
 						self.data.imageStabilization = 'off'
@@ -257,6 +268,9 @@ module.exports = {
 					if (action.options.bol == 1) {
 						cmd = 'c.1.is=on1'
 						self.data.imageStabilization = 'on1'
+					}
+					if (cmd === undefined) {
+						return
 					}
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
@@ -278,7 +292,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = await self.parseVariablesInString(action.options.command)
+					let cmd = await self.parseVariablesInString(action.options.command)
 					if (cmd !== '') {
 						self.sendCmd(self.controlCommand, cmd)
 						self.getCameraInformation_Delayed()
@@ -296,7 +310,7 @@ module.exports = {
 				name: 'Pan/Tilt - Pan Left',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=left&pan.speed.dir=' + self.ptSpeed
+					let cmd = 'pan=left&pan.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -308,7 +322,7 @@ module.exports = {
 				name: 'Pan/Tilt - Pan Right',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=right&pan.speed.dir=' + self.ptSpeed
+					let cmd = 'pan=right&pan.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -320,7 +334,7 @@ module.exports = {
 				name: 'Pan/Tilt - Tilt Up',
 				options: [],
 				callback: async (action) => {
-					cmd = 'tilt=up&tilt.speed.dir=' + self.ptSpeed
+					let cmd = 'tilt=up&tilt.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -332,7 +346,7 @@ module.exports = {
 				name: 'Pan/Tilt - Tilt Down',
 				options: [],
 				callback: async (action) => {
-					cmd = 'tilt=down&tilt.speed.dir=' + self.ptSpeed
+					let cmd = 'tilt=down&tilt.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -344,7 +358,7 @@ module.exports = {
 				name: 'Pan/Tilt - Up Left',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=left&pan.speed.dir=' + self.ptSpeed + '&tilt=up&tilt.speed.dir=' + self.ptSpeed
+					let cmd = 'pan=left&pan.speed.dir=' + self.ptSpeed + '&tilt=up&tilt.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -356,7 +370,7 @@ module.exports = {
 				name: 'Pan/Tilt - Up Right',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=right&pan.speed.dir=' + self.ptSpeed + '&tilt=up&tilt.speed.dir=' + self.ptSpeed
+					let cmd = 'pan=right&pan.speed.dir=' + self.ptSpeed + '&tilt=up&tilt.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -368,7 +382,7 @@ module.exports = {
 				name: 'Pan/Tilt - Down Left',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=left&pan.speed.dir=' + self.ptSpeed + '&tilt=down&tilt.speed.dir=' + self.ptSpeed
+					let cmd = 'pan=left&pan.speed.dir=' + self.ptSpeed + '&tilt=down&tilt.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -380,7 +394,7 @@ module.exports = {
 				name: 'Pan/Tilt - Down Right',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=right&pan.speed.dir=' + self.ptSpeed + '&tilt=down&tilt.speed.dir=' + self.ptSpeed
+					let cmd = 'pan=right&pan.speed.dir=' + self.ptSpeed + '&tilt=down&tilt.speed.dir=' + self.ptSpeed
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -392,7 +406,7 @@ module.exports = {
 				name: 'Pan/Tilt - Stop',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=stop&tilt=stop'
+					let cmd = 'pan=stop&tilt=stop'
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -404,7 +418,7 @@ module.exports = {
 				name: 'Pan/Tilt - Stop Pan Only',
 				options: [],
 				callback: async (action) => {
-					cmd = 'pan=stop'
+					let cmd = 'pan=stop'
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -416,7 +430,7 @@ module.exports = {
 				name: 'Pan/Tilt - Stop Tilt Only',
 				options: [],
 				callback: async (action) => {
-					cmd = 'tilt=stop'
+					let cmd = 'tilt=stop'
 					self.stopCustomTrace()
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -493,7 +507,7 @@ module.exports = {
 				name: 'Lens - Zoom In',
 				options: [],
 				callback: async (action) => {
-					cmd = 'zoom=tele&zoom.speed.dir=' + self.zSpeed
+					let cmd = 'zoom=tele&zoom.speed.dir=' + self.zSpeed
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -502,7 +516,7 @@ module.exports = {
 				name: 'Lens - Zoom Out',
 				options: [],
 				callback: async (action) => {
-					cmd = 'zoom=wide&zoom.speed.dir=' + self.zSpeed
+					let cmd = 'zoom=wide&zoom.speed.dir=' + self.zSpeed
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -511,7 +525,7 @@ module.exports = {
 				name: 'Lens - Zoom Stop',
 				options: [],
 				callback: async (action) => {
-					cmd = 'zoom=stop'
+					let cmd = 'zoom=stop'
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -532,7 +546,7 @@ module.exports = {
 				],
 				callback: async (action) => {
 					let zoomValue = await self.parseVariablesInString(action.options.value)
-					cmd = 'zoom=' + zoomValue
+					let cmd = 'zoom=' + zoomValue
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -593,7 +607,7 @@ module.exports = {
 				name: 'Lens - Focus Near',
 				options: [],
 				callback: async (action) => {
-					cmd = 'focus.action=near'
+					let cmd = 'focus.action=near'
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -602,7 +616,7 @@ module.exports = {
 				name: 'Lens - Focus Far',
 				options: [],
 				callback: async (action) => {
-					cmd = 'focus.action=far'
+					let cmd = 'focus.action=far'
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -611,7 +625,7 @@ module.exports = {
 				name: 'Lens - Focus Stop',
 				options: [],
 				callback: async (action) => {
-					cmd = 'c.1.focus.action=stop'
+					let cmd = 'c.1.focus.action=stop'
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -639,7 +653,7 @@ module.exports = {
 
 					self.checkVariables()
 
-					cmd = 'focus.speed=' + self.data.focusSpeed
+					let cmd = 'focus.speed=' + self.data.focusSpeed
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -657,7 +671,7 @@ module.exports = {
 
 					self.checkVariables()
 
-					cmd = 'focus.speed=' + self.data.focusSpeed
+					let cmd = 'focus.speed=' + self.data.focusSpeed
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -675,7 +689,7 @@ module.exports = {
 
 					self.checkVariables()
 
-					cmd = 'focus.speed=' + self.data.focusSpeed
+					let cmd = 'focus.speed=' + self.data.focusSpeed
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -696,7 +710,7 @@ module.exports = {
 
 					self.checkVariables()
 
-					cmd = 'focus.speed=' + self.data.focusSpeed
+					let cmd = 'focus.speed=' + self.data.focusSpeed
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -719,13 +733,17 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					if (action.options.bol == 0) {
 						cmd = 'focus=auto'
-						self.data.focusMode = 'auto'
+						self.data.autoFocusMode = 'auto'
 					}
 					if (action.options.bol == 1) {
 						cmd = 'focus=manual'
-						self.data.focusMode = 'manual'
+						self.data.autoFocusMode = 'manual'
+					}
+					if (cmd === undefined) {
+						return
 					}
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
@@ -736,12 +754,12 @@ module.exports = {
 				name: 'Lens - Toggle Focus Mode (Auto/Manual Focus)',
 				options: [],
 				callback: async (action) => {
-					if (self.data.focusMode === 'auto') {
-						self.data.focusMode = 'manual'
+					if (self.data.autoFocusMode === 'auto') {
+						self.data.autoFocusMode = 'manual'
 					} else {
-						self.data.focusMode = 'auto'
+						self.data.autoFocusMode = 'auto'
 					}
-					cmd = 'focus=' + self.data.focusMode
+					let cmd = 'focus=' + self.data.autoFocusMode
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -753,7 +771,7 @@ module.exports = {
 				name: 'Lens - Focus - One Shot Auto Focus',
 				options: [],
 				callback: async (action) => {
-					cmd = 'focus=one_shot'
+					let cmd = 'focus=one_shot'
 					self.sendCmd(self.controlCommand, cmd)
 				},
 			}
@@ -776,7 +794,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = s.exposureShootingMode.cmd + action.options.val
+					let cmd = s.exposureShootingMode.cmd + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 
 					self.getCameraInformation_Delayed()
@@ -797,7 +815,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = 'c.1.shooting=manual'
+					let cmd = 'c.1.shooting=manual'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.exposureShootingMode = 'manual'
 					cmd = 'c.1.exp=' + action.options.val
@@ -811,6 +829,7 @@ module.exports = {
 				name: 'Exposure Mode Toggle',
 				options: [],
 				callback: async (action) => {
+					let cmd
 					self.exposureModeIndex = s.exposureMode.dropdown.findIndex(
 						(EXPOSUREMODE) => EXPOSUREMODE.id == self.data.exposureMode,
 					)
@@ -863,7 +882,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = 'c.1.ae.gainlimit.max=' + action.options.val
+					let cmd = 'c.1.ae.gainlimit.max=' + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.aeGainLimitMax = action.options.val
 					self.getCameraInformation_Delayed()
@@ -884,7 +903,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = 'c.1.ae.brightness=' + action.options.val
+					let cmd = 'c.1.ae.brightness=' + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.aeBrightness = action.options.val
 					self.getCameraInformation_Delayed()
@@ -905,7 +924,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = 'c.1.ae.photometry=' + action.options.val
+					let cmd = 'c.1.ae.photometry=' + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.aePhotometry = action.options.val
 					self.getCameraInformation_Delayed()
@@ -926,7 +945,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = s.aeFlickerReduct.cmd + action.options.val
+					let cmd = s.aeFlickerReduct.cmd + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.aeFlickerReduct = action.options.val
 					self.getCameraInformation_Delayed()
@@ -952,7 +971,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = 'c.1.ae.resp=' + action.options.val
+					let cmd = 'c.1.ae.resp=' + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.aeResp = action.options.val
 					self.getCameraInformation_Delayed()
@@ -980,11 +999,15 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					if (action.options.bol == 0) {
 						cmd = 'c.1.me.shutter.mode=auto'
 					}
 					if (action.options.bol == 1) {
 						cmd = 'c.1.me.shutter.mode=speed'
+					}
+					if (cmd === undefined) {
+						return
 					}
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
@@ -1000,7 +1023,7 @@ module.exports = {
 					} else {
 						self.data.shutterMode = 'auto'
 					}
-					cmd = 'c.1.me.shutter.mode=' + self.data.shutterMode
+					let cmd = 'c.1.me.shutter.mode=' + self.data.shutterMode
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1010,9 +1033,8 @@ module.exports = {
 				name: 'Exposure - Shutter Up',
 				options: [],
 				callback: async (action) => {
-					if (self.shutterIndex < s.shutter.dropdown.length - 1) {
-						self.shutterIndex++
-					}
+					let cmd
+					self.shutterIndex = clampIndex(self.shutterIndex + 1, s.shutter.dropdown)
 					self.shutterValue = s.shutter.dropdown[self.shutterIndex].id
 					self.data.shutterValue = self.shutterValue
 
@@ -1033,11 +1055,8 @@ module.exports = {
 				name: 'Exposure - Shutter Down',
 				options: [],
 				callback: async (action) => {
-					if (self.shutterIndex == 0) {
-						self.shutterIndex = 0
-					} else if (self.shutterIndex > 0) {
-						self.shutterIndex--
-					}
+					let cmd
+					self.shutterIndex = clampIndex(self.shutterIndex - 1, s.shutter.dropdown)
 					self.shutterValue = s.shutter.dropdown[self.shutterIndex].id
 					self.data.shutterValue = self.shutterValue
 
@@ -1066,6 +1085,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					self.shutterValue = action.options.val
 					self.data.shutterValue = self.shutterValue
 
@@ -1076,7 +1096,10 @@ module.exports = {
 						cmd = 'c.1.me.shutter.mode=speed'
 						self.sendCmd(self.controlCommand, cmd)
 
-						self.shutterIndex = s.shutter.dropdown.findIndex((SHUTTER) => SHUTTER.id == action.options.val)
+						self.shutterIndex = foundIndex(
+							s.shutter.dropdown.findIndex((SHUTTER) => SHUTTER.id == action.options.val),
+							self.shutterIndex,
+						)
 						cmd = s.shutter.cmd + self.shutterValue
 						self.sendCmd(self.controlCommand, cmd)
 					}
@@ -1101,8 +1124,9 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					const steps = Math.max(parseInt(action.options.steps) || 1, 1)
-					self.irisIndex = Math.min(self.irisIndex + steps, s.iris.dropdown.length - 1)
+					self.irisIndex = clampIndex(self.irisIndex + steps, s.iris.dropdown)
 					self.irisValue = s.iris.dropdown[self.irisIndex].id
 					self.data.irisValue = self.irisValue
 
@@ -1130,19 +1154,9 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					if (self.irisIndex == 0) {
-						self.irisIndex = 0
-					} else if (self.irisIndex > 0) {
-						if (action.options.steps > 1) {
-							self.irisIndex = self.irisIndex - action.options.steps
-							//make sure we didn't exceed the bounds of the array
-							if (self.irisIndex < 0) {
-								self.irisIndex = 0
-							}
-						} else {
-							self.irisIndex--
-						}
-					}
+					let cmd
+					const steps = Math.max(parseInt(action.options.steps) || 1, 1)
+					self.irisIndex = clampIndex(self.irisIndex - steps, s.iris.dropdown)
 					self.irisValue = s.iris.dropdown[self.irisIndex].id
 					self.data.irisValue = self.irisValue
 
@@ -1171,7 +1185,11 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.irisIndex = s.iris.dropdown.findIndex((IRIS) => IRIS.id == action.options.val)
+					let cmd
+					self.irisIndex = foundIndex(
+						s.iris.dropdown.findIndex((IRIS) => IRIS.id == action.options.val),
+						self.irisIndex,
+					)
 					self.irisValue = action.options.val
 					self.data.irisValue = self.irisValue
 
@@ -1204,11 +1222,15 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					if (action.options.bol == 0) {
 						cmd = 'c.1.me.diaphragm.mode=auto'
 					}
 					if (action.options.bol == 1) {
 						cmd = 'c.1.me.diaphragm.mode=manual'
+					}
+					if (cmd === undefined) {
+						return
 					}
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
@@ -1224,7 +1246,7 @@ module.exports = {
 					} else {
 						self.data.irisMode = 'auto'
 					}
-					cmd = 'c.1.me.diaphragm.mode=' + self.data.irisMode
+					let cmd = 'c.1.me.diaphragm.mode=' + self.data.irisMode
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1240,9 +1262,8 @@ module.exports = {
 				name: 'Exposure - Gain Up',
 				options: [],
 				callback: async (action) => {
-					if (self.gainIndex < s.gain.dropdown.length - 1) {
-						self.gainIndex++
-					}
+					let cmd
+					self.gainIndex = clampIndex(self.gainIndex + 1, s.gain.dropdown)
 					self.gainValue = s.gain.dropdown[self.gainIndex].id
 					self.data.gainValue = self.gainValue
 
@@ -1263,11 +1284,8 @@ module.exports = {
 				name: 'Exposure - Gain Down',
 				options: [],
 				callback: async (action) => {
-					if (self.gainIndex == 0) {
-						self.gainIndex = 0
-					} else if (self.gainIndex > 0) {
-						self.gainIndex--
-					}
+					let cmd
+					self.gainIndex = clampIndex(self.gainIndex - 1, s.gain.dropdown)
 					self.gainValue = s.gain.dropdown[self.gainIndex].id
 					self.data.gainValue = self.gainValue
 
@@ -1293,7 +1311,7 @@ module.exports = {
 					} else {
 						self.data.gainMode = 'auto'
 					}
-					cmd = 'c.1.me.gain.mode=' + self.data.gainMode
+					let cmd = 'c.1.me.gain.mode=' + self.data.gainMode
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1306,7 +1324,7 @@ module.exports = {
 						type: 'dropdown',
 						label: 'Auto / Manual Gain',
 						id: 'bol',
-						default: 0,
+						default: 'auto',
 						choices: [
 							{ id: 'auto', label: 'Auto Gain' },
 							{ id: 'manual', label: 'Manual Gain' },
@@ -1314,11 +1332,15 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
+					let cmd
 					if (action.options.bol == 'auto') {
 						cmd = 'c.1.me.gain.mode=auto'
 					}
 					if (action.options.bol == 'manual') {
 						cmd = 'c.1.me.gain.mode=manual'
+					}
+					if (cmd === undefined) {
+						return
 					}
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
@@ -1337,12 +1359,15 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.gainIndex = s.gain.dropdown.findIndex((GAIN) => GAIN.id == action.options.val)
+					self.gainIndex = foundIndex(
+						s.gain.dropdown.findIndex((GAIN) => GAIN.id == action.options.val),
+						self.gainIndex,
+					)
 					self.gainValue = action.options.val
 					self.data.gainValue = self.gainValue
 
 					//Force manual mode so we can set the gain value
-					cmd = 'c.1.me.gain.mode=manual'
+					let cmd = 'c.1.me.gain.mode=manual'
 					self.sendCmd(self.controlCommand, cmd)
 
 					cmd = s.gain.cmd + self.gainValue
@@ -1361,12 +1386,10 @@ module.exports = {
 				name: 'Exposure - ND Filter Up',
 				options: [],
 				callback: async (action) => {
-					if (self.ndfilterIndex < s.ndfilter.dropdown.length - 1) {
-						self.ndfilterIndex++
-					}
+					self.ndfilterIndex = clampIndex(self.ndfilterIndex + 1, s.ndfilter.dropdown)
 					self.ndfilterValue = s.ndfilter.dropdown[self.ndfilterIndex].id
 					self.data.ndfilterValue = self.ndfilterValue
-					cmd = s.ndfilter.cmd + self.ndfilterValue
+					let cmd = s.ndfilter.cmd + self.ndfilterValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1376,14 +1399,10 @@ module.exports = {
 				name: 'Exposure - ND Filter Down',
 				options: [],
 				callback: async (action) => {
-					if (self.ndfilterIndex == 0) {
-						self.ndfilterIndex = 0
-					} else if (self.ndfilterIndex > 0) {
-						self.ndfilterIndex--
-					}
+					self.ndfilterIndex = clampIndex(self.ndfilterIndex - 1, s.ndfilter.dropdown)
 					self.ndfilterValue = s.ndfilter.dropdown[self.ndfilterIndex].id
 					self.data.ndfilterValue = self.ndfilterValue
-					cmd = s.ndfilter.cmd + self.ndfilterValue
+					let cmd = s.ndfilter.cmd + self.ndfilterValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1401,10 +1420,13 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.ndfilterIndex = s.ndfilter.dropdown.findIndex((NDFILTER) => NDFILTER.id == action.options.val)
+					self.ndfilterIndex = foundIndex(
+						s.ndfilter.dropdown.findIndex((NDFILTER) => NDFILTER.id == action.options.val),
+						self.ndfilterIndex,
+					)
 					self.ndfilterValue = action.options.val
 					self.data.ndfilterValue = self.ndfilterValue
-					cmd = s.ndfilter.cmd + self.ndfilterValue
+					let cmd = s.ndfilter.cmd + self.ndfilterValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1420,12 +1442,10 @@ module.exports = {
 				name: 'Exposure - Pedestal Up',
 				options: [],
 				callback: async (action) => {
-					if (self.pedestalIndex < s.pedestal.dropdown.length - 1) {
-						self.pedestalIndex++
-					}
+					self.pedestalIndex = clampIndex(self.pedestalIndex + 1, s.pedestal.dropdown)
 					self.pedestalValue = s.pedestal.dropdown[self.pedestalIndex].id
 					self.data.pedestalValue = self.pedestalValue
-					cmd = s.pedestal.cmd + self.pedestalValue
+					let cmd = s.pedestal.cmd + self.pedestalValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1435,14 +1455,10 @@ module.exports = {
 				name: 'Exposure - Pedestal Down',
 				options: [],
 				callback: async (action) => {
-					if (self.pedestalIndex == 0) {
-						self.pedestalIndex = 0
-					} else if (self.pedestalIndex > 0) {
-						self.pedestalIndex--
-					}
+					self.pedestalIndex = clampIndex(self.pedestalIndex - 1, s.pedestal.dropdown)
 					self.pedestalValue = s.pedestal.dropdown[self.pedestalIndex].id
 					self.data.pedestalValue = self.pedestalValue
-					cmd = s.pedestal.cmd + self.pedestalValue
+					let cmd = s.pedestal.cmd + self.pedestalValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1460,10 +1476,13 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.pedestalIndex = s.pedestal.dropdown.findIndex((PEDESTAL) => PEDESTAL.id == action.options.val)
-					self.pedestalValue = s.pedestal.dropdown[self.pedestalIndex].id
+					self.pedestalIndex = foundIndex(
+						s.pedestal.dropdown.findIndex((PEDESTAL) => PEDESTAL.id == action.options.val),
+						self.pedestalIndex,
+					)
+					self.pedestalValue = action.options.val
 					self.data.pedestalValue = self.pedestalValue
-					cmd = s.pedestal.cmd + self.pedestalValue
+					let cmd = s.pedestal.cmd + self.pedestalValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1491,7 +1510,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = s.whitebalanceMode.cmd + action.options.val
+					let cmd = s.whitebalanceMode.cmd + action.options.val
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1518,7 +1537,7 @@ module.exports = {
 					self.whitebalanceMode = s.whitebalanceMode.dropdown[self.whitebalanceModeIndex].id
 					self.data.whitebalanceMode = self.whitebalanceMode
 
-					cmd = s.whitebalanceMode.cmd + self.data.whitebalanceMode
+					let cmd = s.whitebalanceMode.cmd + self.data.whitebalanceMode
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1539,7 +1558,7 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					cmd = 'c.1.wb.action=one_shot_' + action.options.mode
+					let cmd = 'c.1.wb.action=one_shot_' + action.options.mode
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1554,12 +1573,10 @@ module.exports = {
 				name: 'White Balance - Kelvin Value Up',
 				options: [],
 				callback: async (action) => {
-					if (self.kelvinIndex < s.kelvin.dropdown.length - 1) {
-						self.kelvinIndex++
-					}
+					self.kelvinIndex = clampIndex(self.kelvinIndex + 1, s.kelvin.dropdown)
 					self.kelvinValue = s.kelvin.dropdown[self.kelvinIndex].id
 					self.data.kelvinValue = self.kelvinValue
-					cmd = s.kelvin.cmd + self.kelvinValue
+					let cmd = s.kelvin.cmd + self.kelvinValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1569,14 +1586,10 @@ module.exports = {
 				name: 'White Balance - Kelvin Value Down',
 				options: [],
 				callback: async (action) => {
-					if (self.kelvinIndex <= 0) {
-						self.kelvinIndex = 0
-					} else if (self.kelvinIndex > 0) {
-						self.kelvinIndex--
-					}
+					self.kelvinIndex = clampIndex(self.kelvinIndex - 1, s.kelvin.dropdown)
 					self.kelvinValue = s.kelvin.dropdown[self.kelvinIndex].id
 					self.data.kelvinValue = self.kelvinValue
-					cmd = s.kelvin.cmd + self.kelvinValue
+					let cmd = s.kelvin.cmd + self.kelvinValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1594,10 +1607,13 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.kelvinIndex = s.kelvin.dropdown.findIndex((KELVIN) => KELVIN.id == action.options.val)
+					self.kelvinIndex = foundIndex(
+						s.kelvin.dropdown.findIndex((KELVIN) => KELVIN.id == action.options.val),
+						self.kelvinIndex,
+					)
 					self.kelvinValue = action.options.val
 					self.data.kelvinValue = self.kelvinValue
-					cmd = s.kelvin.cmd + self.kelvinValue
+					let cmd = s.kelvin.cmd + self.kelvinValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1612,12 +1628,10 @@ module.exports = {
 				name: 'White Balance - Red Gain Up',
 				options: [],
 				callback: async (action) => {
-					if (self.rGainIndex < s.rGain.dropdown.length - 1) {
-						self.rGainIndex++
-					}
+					self.rGainIndex = clampIndex(self.rGainIndex + 1, s.rGain.dropdown)
 					self.rGainValue = s.rGain.dropdown[self.rGainIndex].id
 					self.data.rGainValue = self.rGainValue
-					cmd = s.rGain.cmd + self.rGainValue
+					let cmd = s.rGain.cmd + self.rGainValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1627,14 +1641,10 @@ module.exports = {
 				name: 'White Balance - Red Gain Down',
 				options: [],
 				callback: async (action) => {
-					if (self.rGainIndex <= 0) {
-						self.rGainIndex = 0
-					} else if (self.rGainIndex > 0) {
-						self.rGainIndex--
-					}
+					self.rGainIndex = clampIndex(self.rGainIndex - 1, s.rGain.dropdown)
 					self.rGainValue = s.rGain.dropdown[self.rGainIndex].id
 					self.data.rGainValue = self.rGainValue
-					cmd = s.rGain.cmd + self.rGainValue
+					let cmd = s.rGain.cmd + self.rGainValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1652,10 +1662,13 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.rGainIndex = s.rGain.dropdown.findIndex((RGAIN) => RGAIN.id == action.options.val)
+					self.rGainIndex = foundIndex(
+						s.rGain.dropdown.findIndex((RGAIN) => RGAIN.id == action.options.val),
+						self.rGainIndex,
+					)
 					self.rGainValue = action.options.val
 					self.data.rGainValue = self.rGainValue
-					cmd = s.rGain.cmd + self.rGainValue
+					let cmd = s.rGain.cmd + self.rGainValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1670,12 +1683,10 @@ module.exports = {
 				name: 'White Balance - Blue Gain Up',
 				options: [],
 				callback: async (action) => {
-					if (self.bGainIndex < s.bGain.dropdown.length - 1) {
-						self.bGainIndex++
-					}
+					self.bGainIndex = clampIndex(self.bGainIndex + 1, s.bGain.dropdown)
 					self.bGainValue = s.bGain.dropdown[self.bGainIndex].id
 					self.data.bGainValue = self.bGainValue
-					cmd = s.bGain.cmd + self.bGainValue
+					let cmd = s.bGain.cmd + self.bGainValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1685,14 +1696,10 @@ module.exports = {
 				name: 'White Balance - Blue Gain Down',
 				options: [],
 				callback: async (action) => {
-					if (self.bGainIndex <= 0) {
-						self.bGainIndex = 0
-					} else if (self.bGainIndex > 0) {
-						self.bGainIndex--
-					}
+					self.bGainIndex = clampIndex(self.bGainIndex - 1, s.bGain.dropdown)
 					self.bGainValue = s.bGain.dropdown[self.bGainIndex].id
 					self.data.bGainValue = self.bGainValue
-					cmd = s.bGain.cmd + self.bGainValue
+					let cmd = s.bGain.cmd + self.bGainValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1710,10 +1717,13 @@ module.exports = {
 					},
 				],
 				callback: async (action) => {
-					self.bGainIndex = s.bGain.dropdown.findIndex((BGAIN) => BGAIN.id == action.options.val)
+					self.bGainIndex = foundIndex(
+						s.bGain.dropdown.findIndex((BGAIN) => BGAIN.id == action.options.val),
+						self.bGainIndex,
+					)
 					self.bGainValue = action.options.val
 					self.data.bGainValue = self.bGainValue
-					cmd = s.bGain.cmd + self.bGainValue
+					let cmd = s.bGain.cmd + self.bGainValue
 					self.sendCmd(self.controlCommand, cmd)
 					self.getCameraInformation_Delayed()
 				},
@@ -1729,7 +1739,7 @@ module.exports = {
 				name: 'Other - Color Bars Off',
 				options: [],
 				callback: async (action) => {
-					cmd = 'c.1.colorbar=off'
+					let cmd = 'c.1.colorbar=off'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.colorBars = 'off'
 					self.getCameraInformation_Delayed()
@@ -1740,7 +1750,7 @@ module.exports = {
 				name: 'Other - Color Bars On',
 				options: [],
 				callback: async (action) => {
-					cmd = 'c.1.colorbar=on'
+					let cmd = 'c.1.colorbar=on'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.colorBars = 'on'
 					self.getCameraInformation_Delayed()
@@ -1793,8 +1803,8 @@ module.exports = {
 						type: 'textinput',
 						label: 'Preset Number',
 						id: 'val_v',
-						default: '$(zanus-pt:presetLastUsedNumber)',
-						tooltip: 'Use variable to select preset.',
+						default: '1',
+						tooltip: 'A preset number from 1 to 100, or a variable that holds one.',
 						useVariables: true,
 						isVisible: (options) => !!options['use_variables'],
 					},
@@ -1853,7 +1863,7 @@ module.exports = {
 						return
 					}
 
-					cmd = 'p=' + presetNumber
+					let cmd = 'p=' + presetNumber
 					if (
 						action.options.save_ptz &&
 						action.options.save_focus &&
@@ -1914,7 +1924,7 @@ module.exports = {
 						val = 100
 					}
 
-					cmd = 'p=' + val
+					let cmd = 'p=' + val
 
 					switch (self.presetRecallMode) {
 						case 'time':
@@ -1984,7 +1994,7 @@ module.exports = {
 					//stops any running custom trace and any earlier motion loop
 					self.stopCustomTrace()
 
-					cmd = 'p=' + preset1 + '&p.ptzspeed=100'
+					let cmd = 'p=' + preset1 + '&p.ptzspeed=100'
 					self.sendCmd(self.controlCommand, cmd)
 					self.data.presetLastUsed = preset1
 					self.checkVariables()
@@ -2039,7 +2049,7 @@ module.exports = {
 						val = 100
 					}
 
-					cmd = 'p=' + val + '&p.ptzspeed=100'
+					let cmd = 'p=' + val + '&p.ptzspeed=100'
 
 					self.data.presetLastUsed = val
 
@@ -2069,7 +2079,7 @@ module.exports = {
 						return
 					}
 
-					cmd = `p=${val}&all=disabled`
+					let cmd = `p=${val}&all=disabled`
 
 					self.checkVariables()
 					self.checkFeedbacks()
@@ -2439,7 +2449,7 @@ module.exports = {
 						type: 'dropdown',
 						label: 'Start Position',
 						id: 'start_position',
-						default: 1,
+						default: 'first',
 						choices: [
 							{ id: 'first', label: 'First Preset' },
 							{ id: 'last', label: 'Last Preset' },

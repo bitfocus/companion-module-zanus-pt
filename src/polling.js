@@ -42,16 +42,33 @@ module.exports = {
 		this.stopPolling()
 		clearInterval(this.pollTimerOnlineStatus)
 		this.pollTimerOnlineStatus = undefined
+		clearTimeout(this.delayedInfoTimer)
+		this.delayedInfoTimer = undefined
+		this.infoRequest = undefined
 	},
 
 	async getCameraInformation() {
 		let self = this
+
+		// Skip this poll while the previous one is still waiting for an answer
+		if (self.destroyed || self.infoRequest) {
+			return
+		}
+
+		const request = {}
+		self.infoRequest = request
 
 		const connection = new API(self.config)
 
 		const cmd = 'info.cgi'
 
 		const result = await connection.sendRequest(cmd)
+
+		// configUpdated() drops the pending request, so a late answer from the old device is ignored
+		if (self.infoRequest !== request) {
+			return
+		}
+		self.infoRequest = undefined
 
 		self.processResult(result)
 	},
@@ -68,6 +85,10 @@ module.exports = {
 
 	processResult(result) {
 		let self = this
+
+		if (self.destroyed) {
+			return
+		}
 
 		const hasResponseData =
 			result && result.response && result.response.data !== undefined && result.response.data !== null
@@ -524,13 +545,28 @@ module.exports = {
 			}
 		} catch (error) {
 			self.log('error', 'Error parsing response from PTZ: ' + String(error))
-			console.log(error)
+			self.log('debug', String(error.stack))
 		}
 	},
 
 	getCameraInformation_Delayed() {
 		let self = this
 
-		setTimeout(self.getCameraInformation.bind(self), 500)
+		if (self.destroyed) {
+			return
+		}
+
+		// One shared timer: a burst of actions ends in a single refresh
+		clearTimeout(self.delayedInfoTimer)
+		self.delayedInfoTimer = setTimeout(() => {
+			self.delayedInfoTimer = undefined
+
+			// A poll already under way may predate the action, so wait for it and then refresh
+			if (self.infoRequest) {
+				self.getCameraInformation_Delayed()
+			} else {
+				self.getCameraInformation()
+			}
+		}, 500)
 	},
 }

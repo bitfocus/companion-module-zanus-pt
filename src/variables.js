@@ -299,24 +299,12 @@ module.exports = {
 			}
 
 			if (SERIES.variables.exposureMode == true) {
-				let index
-				let exposureModeValue = self.data.exposureMode
-				if (SERIES.actions.exposureMode.dropdown) {
-					index = SERIES.actions.exposureMode.dropdown.findIndex((EXPMODE) => EXPMODE.id == self.data.exposureMode)
+				const dropdown = SERIES.actions.exposureMode.dropdown ?? c.CHOICES_EXPOSUREMODES_OTHER()
+				const index = dropdown.findIndex((choice) => choice.id == self.data.exposureMode)
+				if (index > -1) {
 					self.exposureModeIndex = index
-					let exposureMode = SERIES.actions.exposureMode.dropdown[self.exposureModeIndex]
-					if (exposureMode) {
-						exposureModeValue = exposureMode.label
-					}
-				} else {
-					index = c.CHOICES_EXPOSUREMODES_OTHER().findIndex((EXPMODE) => EXPMODE.id == self.data.exposureMode)
-					self.exposureModeIndex = index
-					let exposureMode = SERIES.actions.exposureMode.dropdown[self.exposureModeIndex]
-					if (exposureMode) {
-						exposureModeValue = exposureMode.label
-					}
 				}
-				variableValues.exposureMode = exposureModeValue
+				variableValues.exposureMode = dropdown[index]?.label ?? self.data.exposureMode
 			}
 
 			if (SERIES.variables.ae == true) {
@@ -334,24 +322,12 @@ module.exports = {
 			}
 
 			if (SERIES.variables.shutterValue == true) {
-				let index
-				let shutterValue = self.data.shutterValue
-				if (SERIES.actions.shutter.dropdown) {
-					index = SERIES.actions.shutter.dropdown.findIndex((SHUTTER) => SHUTTER.id == self.data.shutterValue)
+				const dropdown = SERIES.actions.shutter.dropdown ?? c.CHOICES_SHUTTER_OTHER()
+				const index = dropdown.findIndex((choice) => choice.id == self.data.shutterValue)
+				if (index > -1) {
 					self.shutterIndex = index
-					let shutter = SERIES.actions.shutter.dropdown[self.shutterIndex]
-					if (shutter) {
-						shutterValue = shutter.label
-					}
-				} else {
-					index = c.CHOICES_SHUTTER_OTHER().findIndex((SHUTTER) => SHUTTER.id == self.data.shutterValue)
-					self.shutterIndex = index
-					let shutter = SERIES.actions.shutter.dropdown[self.shutterIndex]
-					if (shutter) {
-						shutterValue = shutter.label
-					}
 				}
-				variableValues.shutterValue = shutterValue
+				variableValues.shutterValue = dropdown[index]?.label ?? self.data.shutterValue
 			}
 
 			if (SERIES.variables.irisMode == true) {
@@ -367,24 +343,12 @@ module.exports = {
 			}
 
 			if (SERIES.variables.irisValue == true) {
-				let index
-				let irisValue = self.data.irisValue
-				if (SERIES.actions.iris.dropdown) {
-					index = SERIES.actions.iris.dropdown.findIndex((IRIS) => IRIS.id == self.data.irisValue)
+				const dropdown = SERIES.actions.iris.dropdown ?? c.CHOICES_IRIS_OTHER()
+				const index = dropdown.findIndex((choice) => choice.id == self.data.irisValue)
+				if (index > -1) {
 					self.irisIndex = index
-					let iris = SERIES.actions.iris.dropdown[self.irisIndex]
-					if (iris) {
-						irisValue = iris.label
-					}
-				} else {
-					index = c.CHOICES_IRIS_OTHER().findIndex((IRIS) => IRIS.id == self.data.irisValue)
-					self.irisIndex = index
-					let iris = SERIES.actions.iris.dropdown[self.irisIndex]
-					if (iris) {
-						irisValue = iris.label
-					}
 				}
-				variableValues.irisValue = irisValue
+				variableValues.irisValue = dropdown[index]?.label ?? self.data.irisValue
 			}
 
 			if (SERIES.variables.gainMode == true) {
@@ -400,66 +364,30 @@ module.exports = {
 			}
 
 			if (SERIES.variables.gainValue == true) {
-				let index
-				let gainValue = self.data.gainValue
-				if (SERIES.actions.gain.dropdown) {
-					index = SERIES.actions.gain.dropdown.findIndex((GAIN) => GAIN.id == self.data.gainValue)
+				const dropdown = SERIES.actions.gain.dropdown ?? c.CHOICES_GAIN_OTHER()
+				const index = dropdown.findIndex((choice) => choice.id == self.data.gainValue)
+				if (index > -1) {
 					self.gainIndex = index
-					let gain = SERIES.actions.gain.dropdown[self.gainIndex]
-					if (gain) {
-						gainValue = gain.label
-					}
-				} else {
-					index = c.CHOICES_GAIN_OTHER().findIndex((GAIN) => GAIN.id == self.data.gainValue)
-					self.gainIndex = index
-					let gain = SERIES.actions.gain.dropdown[self.gainIndex]
-					if (gain) {
-						gainValue = gain.label
-					}
 				}
-				variableValues.gainValue = gainValue
+				variableValues.gainValue = dropdown[index]?.label ?? self.data.gainValue
 			}
 
 			if (SERIES.variables.ndfilterValue == true) {
-				let index
-				let ndfilterValue = self.data.ndfilterValue
-				if (SERIES.actions.ndfilter.dropdown) {
-					index = SERIES.actions.ndfilter.dropdown.findIndex((NDFILTER) => NDFILTER.id == self.data.ndfilterValue)
+				const dropdown = SERIES.actions.ndfilter.dropdown ?? c.CHOICES_NDFILTER_OTHER
+				const index = dropdown.findIndex((choice) => choice.id == self.data.ndfilterValue)
+				if (index > -1) {
 					self.ndfilterIndex = index
-					let ndfilter = SERIES.actions.ndfilter.dropdown[self.ndfilterIndex]
-					if (ndfilter) {
-						ndfilterValue = ndfilter.label
-					}
-				} else {
-					index = c.CHOICES_NDFILTER_OTHER().findIndex((NDFILTER) => NDFILTER.id == self.data.ndfilterValue)
-					self.ndfilterIndex = index
-					let ndfilter = SERIES.actions.ndfilter.dropdown[self.ndfilterIndex]
-					if (ndfilter) {
-						ndfilterValue = ndfilter.label
-					}
 				}
-				variableValues.ndfilterValue = ndfilterValue
+				variableValues.ndfilterValue = dropdown[index]?.label ?? self.data.ndfilterValue
 			}
 
 			if (SERIES.variables.pedestalValue == true) {
-				let index
-				let pedestalValue = self.data.pedestalValue
-				if (SERIES.actions.pedestal.dropdown) {
-					index = SERIES.actions.pedestal.dropdown.findIndex((PEDESTAL) => PEDESTAL.id == self.data.pedestalValue)
+				const dropdown = SERIES.actions.pedestal.dropdown ?? c.CHOICES_PEDESTAL_OTHER()
+				const index = dropdown.findIndex((choice) => choice.id == self.data.pedestalValue)
+				if (index > -1) {
 					self.pedestalIndex = index
-					let pedestal = SERIES.actions.pedestal.dropdown[self.pedestalIndex]
-					if (pedestal) {
-						pedestalValue = pedestal.label
-					}
-				} else {
-					index = c.CHOICES_PEDESTAL_OTHER().findIndex((PEDESTAL) => PEDESTAL.id == self.data.pedestalValue)
-					self.pedestalIndex = index
-					let pedestal = SERIES.actions.pedestal.dropdown[self.pedestalIndex]
-					if (pedestal) {
-						pedestalValue = pedestal.label
-					}
 				}
-				variableValues.pedestalValue = pedestalValue
+				variableValues.pedestalValue = dropdown[index]?.label ?? self.data.pedestalValue
 			}
 
 			//White Balance
@@ -544,7 +472,7 @@ module.exports = {
 			self.setVariableValues(variableValues)
 		} catch (error) {
 			self.log('error', 'Error parsing Variables from PTZ: ' + String(error))
-			console.log(error)
+			self.log('debug', String(error.stack))
 		}
 	},
 }
